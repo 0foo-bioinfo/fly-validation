@@ -1,0 +1,7 @@
+# Melanogaster P450 loci FlyBase leaves out of FBgg0001222 (from validate_dmel.py in cyp-extraction).
+# A method finding these is not wrong, but they are not functional P450s.
+cyp_name	reason
+Cyp6t2	pseudogene
+Cyp6a15	pseudogene
+Cyp9f3	deletion removes the heme-binding domain; still has a protein-coding model
+Cyp6a16	frameshift, non-functional; still has a protein-coding model

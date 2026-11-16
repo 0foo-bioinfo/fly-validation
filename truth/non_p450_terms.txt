@@ -1,0 +1,13 @@
+# Regexes (case-insensitive) for names that are NOT cytochrome P450 enzymes.
+reductase
+oxidoreductase
+cytochrome b5
+cytochrome b-?561
+cytochrome c
+cytochrome oxidase
+oxidase subunit
+cytochrome b-c1
+ubiquinol
+heme oxygenase
+protease
+peptidase
