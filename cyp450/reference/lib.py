@@ -243,13 +243,17 @@ def phmmer_best_hits(seqs, db, evalue=1e-10):
     return best
 
 
-def report(name, passed, lines):
+def report(name, passed, lines, score=None):
     """Print a check's result in one shape: a PASS/FAIL/INFO header, then detail lines.
 
     passed is True (PASS), False (FAIL) or None (INFO: nothing to judge).
+    score is the percentage of the check's items that are fine (genes, or the
+    named genes it tests), 0-100; None for checks with nothing to count
+    (gene counts, a single gene pair, INFO). It goes on the header line as
+    "score 95.2%", where run_every_species.py reads it.
     Returns the exit code: 1 only on FAIL, so run_all.sh can count failures."""
     status = {True: "PASS", False: "FAIL", None: "INFO"}[passed]
-    print(f"[{status}] {name}")
+    print(f"[{status}] {name}" + (f"  score {score:.1f}%" if score is not None else ""))
     for l in lines:
         print(f"    {l}")
     return 0 if passed is not False else 1

@@ -36,7 +36,7 @@ def main(gff):
     return lib.report("start_methionine", ok_pct >= PASS_PCT,
                       [f"{len(iso) - len(bad)}/{len(iso)} genes have an isoform starting with M "
                        f"({ok_pct:.1f}%, pass at {PASS_PCT}%)",
-                       f"no M start ({len(bad)}): {', '.join(bad[:30]) or '-'}"])
+                       f"no M start ({len(bad)}): {', '.join(bad[:30]) or '-'}"], score=ok_pct)
 
 
 if __name__ == "__main__":

@@ -36,7 +36,8 @@ def main(gff):
     reference = lib.dmel_reference()
     flybase = [g for g in reference if g["fbgn"]]
     false_pos, broken = [], []
-    for p in lib.genes(gff):
+    predicted = lib.genes(gff)
+    for p in predicted:
         if any(lib.overlaps(p, cyp) for cyp in flybase):
             continue
         # the melanogaster genes this one sits on (skipping itself, if the
@@ -49,7 +50,8 @@ def main(gff):
             false_pos.append(f"{name} on {'/'.join(under) or 'no other gene'} ({p['seqid']}:{p['start']}-{p['end']})")
     return lib.report("dmel_precision", not false_pos,
                       [f"known broken P450 loci (not counted): {', '.join(broken) or '-'}",
-                       f"false positives ({len(false_pos)}):", *false_pos])
+                       f"false positives ({len(false_pos)}):", *false_pos],
+                      score=100 * (len(predicted) - len(false_pos)) / len(predicted))
 
 
 if __name__ == "__main__":

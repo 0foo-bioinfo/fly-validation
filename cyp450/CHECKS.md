@@ -11,6 +11,42 @@ The docstring is the authority if the two ever disagree.
 Every check prints `[PASS]`, `[FAIL]` or `[INFO]` plus detail lines, and
 exits 1 on FAIL and 0 otherwise.
 
+## Scores
+
+Besides PASS/FAIL, most checks print a **score**: the percentage of the items it
+tests that are fine. It appears on the header line, e.g.
+`[FAIL] protein_length  score 89.2%`. The score shows how close a FAIL came, or
+how much room a PASS has. `run_every_species.py` collects the scores into
+`results/cyp450_all_species_scores.tsv` (species × check) and adds the mean, median and
+lowest score per check to `results/cyp450_check_summary.tsv`.
+
+| Check | Score = % of ... |
+|---|---|
+| motif_* (5 checks) | genes whose longest protein has the motif |
+| protein_length | genes 400-650 aa |
+| internal_stop | genes with an isoform free of internal stops |
+| start_methionine | genes with an isoform starting with M |
+| pf00067_domain | genes hitting PF00067 |
+| hog_label | genes with a HOG code that are in a cyp HOG |
+| non_p450_names | genes without a non-P450 name |
+| overlapping_genes | genes not in any same-strand CDS-sharing pair |
+| stable_single_copy | the 29 tested stable P450s found exactly once |
+| halloween_genes | the 5 Halloween items with the right count (4 single genes + the Cyp307a total) |
+| dmel_recall | the 87 FlyBase P450s found |
+| dmel_clan_recall | the worst clan's recall (the check asks whether any clan is missed) |
+| dmel_precision | predicted genes that are not false positives |
+| dmel_one_to_one | FlyBase P450s neither split nor merged |
+| dmel_cyp6a_cluster | the 9 cluster genes matched exactly once (the order is pass/fail only) |
+
+The pass rule is still what decides PASS or FAIL. For the percentage checks it
+is a threshold on this same score, e.g. protein_length passes at >= 90.
+For the others, any shortfall from 100% is a FAIL.
+
+The following have **no score**, because they have nothing to count as a share:
+cyp_count_range and good2014_species_count (the measure is a gene count, shown in the detail line),
+clan_proportions (four ranges plus a no-hit list), cyp18a1_cyp306a1_neighbours (one
+pair), and the INFO-only isoform_count and cross_method.
+
 ## Shared conventions
 
 - **Matching to FlyBase.** A predicted gene matches a FlyBase gene if they

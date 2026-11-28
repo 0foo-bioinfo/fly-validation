@@ -28,17 +28,20 @@ import lib  # noqa: E402
 def main(gff):
     predicted = lib.genes(gff)
     flybase = [g for g in lib.dmel_reference() if g["fbgn"]]
-    split, merged = [], []
+    split, merged, bad = [], [], set()
     for cyp in flybase:
         over = [p["id"] for p in predicted if lib.overlaps(cyp, p)]
         if len(over) > 1:
+            bad.add(cyp["cyp_name"])
             split.append(f"{cyp['cyp_name']} <- {', '.join(over)}")
     for p in predicted:
         over = [cyp["cyp_name"] for cyp in flybase if lib.overlaps(cyp, p)]
         if len(over) > 1:
+            bad.update(over)
             merged.append(f"{p['id']} -> {', '.join(over)}")
     return lib.report("dmel_one_to_one", not split and not merged,
-                      [f"split ({len(split)}):", *split, f"merged ({len(merged)}):", *merged])
+                      [f"split ({len(split)}):", *split, f"merged ({len(merged)}):", *merged],
+                      score=100 * (len(flybase) - len(bad)) / len(flybase))
 
 
 if __name__ == "__main__":

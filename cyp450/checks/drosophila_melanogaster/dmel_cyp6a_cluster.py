@@ -34,15 +34,17 @@ CLUSTER = ["Cyp6a22", "Cyp6a17", "Cyp6a23", "Cyp6a19", "Cyp6a9", "Cyp6a20", "Cyp
 def main(gff):
     predicted = lib.genes(gff)
     flybase = {g["cyp_name"]: g for g in lib.dmel_reference() if g["fbgn"]}
-    lines, ok, order = [], True, []
+    lines, ok, order, once = [], True, [], 0
     for name in CLUSTER:
         over = [p for p in predicted if lib.overlaps(flybase[name], p)]
         lines.append(f"{name:<9} {flybase[name]['start']:>10,}  predicted: {', '.join(p['id'] for p in over) or 'MISSING'}")
         ok = ok and len(over) == 1
+        once += len(over) == 1
         order += [p["start"] for p in over[:1]]
     in_order = order == sorted(order) or order == sorted(order, reverse=True)
     lines.append(f"in order along the contig: {in_order}")
-    return lib.report("dmel_cyp6a_cluster", ok and in_order, lines)
+    # score: cluster genes matched exactly once (the order is pass/fail only)
+    return lib.report("dmel_cyp6a_cluster", ok and in_order, lines, score=100 * once / len(CLUSTER))
 
 
 if __name__ == "__main__":

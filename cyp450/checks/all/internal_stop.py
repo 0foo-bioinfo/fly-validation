@@ -40,7 +40,7 @@ def main(gff):
     return lib.report("internal_stop", ok_pct >= PASS_PCT,
                       [f"{len(iso) - len(bad)}/{len(iso)} genes have an isoform with no internal stop "
                        f"({ok_pct:.1f}%, pass at {PASS_PCT}%)",
-                       f"every isoform broken ({len(bad)}): {', '.join(bad[:30]) or '-'}"])
+                       f"every isoform broken ({len(bad)}): {', '.join(bad[:30]) or '-'}"], score=ok_pct)
 
 
 if __name__ == "__main__":

@@ -46,11 +46,13 @@ def main(gff):
     tested = [g for g in STABLE if g not in NOT_TESTED]
     missing = [g for g in tested if copies[g] == 0]
     extra = [f"{g} x{copies[g]}" for g in tested if copies[g] > 1]
+    once = sum(copies[g] == 1 for g in tested)
     return lib.report("stable_single_copy", not missing and not extra,
-                      [f"{sum(copies[g] == 1 for g in tested)}/{len(tested)} stable P450s found exactly once"
+                      [f"{once}/{len(tested)} stable P450s found exactly once"
                        f" (proteins >= {MIN_AA} aa)",
                        f"missing: {', '.join(missing) or '-'}", f"more than once: {', '.join(extra) or '-'}",
-                       f"not tested: {', '.join(f'{g} x{copies[g]}' for g in sorted(NOT_TESTED))}"])
+                       f"not tested: {', '.join(f'{g} x{copies[g]}' for g in sorted(NOT_TESTED))}"],
+                      score=100 * once / len(tested))
 
 
 if __name__ == "__main__":

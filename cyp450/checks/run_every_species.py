@@ -13,9 +13,12 @@ Output, in results/ next to checks/:
   raw/<STEM>/<check>.txt     the check's full output, then a last line "# exit <code>"
   cyp450_all_species.tsv     one row per species, one column per check: PASS, FAIL,
                              INFO or ERROR (crashed or timed out)
-  cyp450_check_summary.tsv   one row per check: how many species PASS / FAIL / INFO / ERROR
+  cyp450_all_species_scores.tsv  same shape, the check's score: % of its items that are fine
+                             (blank for checks with no score: counts, the gene pair, INFO)
+  cyp450_check_summary.tsv   one row per check: how many species PASS / FAIL / INFO / ERROR,
+                             and the mean, median and lowest score over the species
 and per species:
-  raw/<STEM>/summary.tsv     per species: check, status, first detail line
+  raw/<STEM>/summary.tsv     per species: check, status, score, first detail line
 Next to each species' data, only the finished validation output (no temp or partial files):
   /fly-data/<STEM>/validations/cyp450/<check>.txt and summary.tsv, copied from raw/<STEM>/
 
@@ -27,6 +30,7 @@ Usage:  python3 checks/run_every_species.py [--jobs 6] [--only STEM ...] [--redo
 import argparse
 import csv
 import shutil
+import statistics
 import subprocess
 import sys
 import time
@@ -53,6 +57,14 @@ def status_of(text):
         if line.startswith(("[PASS]", "[FAIL]", "[INFO]")):
             return line[1:5]
     return "ERROR"
+
+
+def score_of(text):
+    """The "score 95.2%" on the check's header line, as a float; None if there is none."""
+    for line in text.splitlines():
+        if line.startswith(("[PASS]", "[FAIL]", "[INFO]")):
+            return float(line.split("score ")[1].rstrip("%")) if "  score " in line else None
+    return None
 
 
 def publish(stem, path):
@@ -116,37 +128,53 @@ def main():
     # so a run with --only does not shrink them
     stems = all_stems
     names = sorted({c.stem for s in stems for c in checks_for(s)})
-    rows, counts = [], {n: {"PASS": 0, "FAIL": 0, "INFO": 0, "ERROR": 0, "missing": 0} for n in names}
+    rows, score_rows = [], []
+    counts = {n: {"PASS": 0, "FAIL": 0, "INFO": 0, "ERROR": 0, "missing": 0} for n in names}
+    scores = {n: [] for n in names}
     for s in stems:
-        row = {"stem": s}
+        row, score_row = {"stem": s}, {"stem": s}
         for n in names:
             raw = RESULTS / "raw" / s / f"{n}.txt"
+            row[n] = score_row[n] = ""
             if n.startswith("dmel_") and s != "DROSOPHILA_MELANOGASTER":
-                row[n] = ""
                 continue
-            st = status_of(raw.read_text()) if raw.exists() else "missing"
+            text = raw.read_text() if raw.exists() else ""
+            st = status_of(text) if raw.exists() else "missing"
             row[n] = st
             counts[n][st] += 1
+            sc = score_of(text) if st in ("PASS", "FAIL") else None
+            if sc is not None:
+                score_row[n] = f"{sc:.1f}"
+                scores[n].append(sc)
         rows.append(row)
+        score_rows.append(score_row)
     for s in stems:
         (RESULTS / "raw" / s).mkdir(parents=True, exist_ok=True)
         with open(RESULTS / "raw" / s / "summary.tsv", "w") as f:
-            f.write("check\tstatus\tdetail\n")
+            f.write("check\tstatus\tscore\tdetail\n")
             for c in checks_for(s):
                 raw = RESULTS / "raw" / s / f"{c.stem}.txt"
                 text = raw.read_text() if raw.exists() else ""
                 detail = next((l.strip() for l in text.splitlines() if l.startswith("    ")), "")
-                f.write(f"{c.stem}\t{status_of(text) if raw.exists() else 'missing'}\t{detail}\n")
+                sc = score_of(text)
+                f.write(f"{c.stem}\t{status_of(text) if raw.exists() else 'missing'}\t"
+                        f"{'' if sc is None else f'{sc:.1f}'}\t{detail}\n")
         publish(s, RESULTS / "raw" / s / "summary.tsv")
     with open(RESULTS / "cyp450_all_species.tsv", "w") as f:
         w = csv.DictWriter(f, ["stem"] + names, delimiter="\t")
         w.writeheader()
         w.writerows(rows)
+    with open(RESULTS / "cyp450_all_species_scores.tsv", "w") as f:
+        w = csv.DictWriter(f, ["stem"] + names, delimiter="\t")
+        w.writeheader()
+        w.writerows(score_rows)
     with open(RESULTS / "cyp450_check_summary.tsv", "w") as f:
-        f.write("check\tPASS\tFAIL\tINFO\tERROR\tmissing\n")
+        f.write("check\tPASS\tFAIL\tINFO\tERROR\tmissing\tmean_score\tmedian_score\tmin_score\n")
         for n in names:
-            c = counts[n]
-            f.write(f"{n}\t{c['PASS']}\t{c['FAIL']}\t{c['INFO']}\t{c['ERROR']}\t{c['missing']}\n")
+            c, sc = counts[n], scores[n]
+            stats = (f"{statistics.mean(sc):.1f}\t{statistics.median(sc):.1f}\t{min(sc):.1f}" if sc
+                     else "\t\t")
+            f.write(f"{n}\t{c['PASS']}\t{c['FAIL']}\t{c['INFO']}\t{c['ERROR']}\t{c['missing']}\t{stats}\n")
     errors = sum(c["ERROR"] for c in counts.values())
     print(f"done: {len(stems)} species, {errors} ERROR -> {RESULTS}/cyp450_all_species.tsv", flush=True)
     return 1 if errors else 0

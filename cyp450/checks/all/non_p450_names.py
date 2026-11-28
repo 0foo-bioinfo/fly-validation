@@ -40,7 +40,8 @@ def main(gff):
             gid = a.get("ID") if c[2] == "gene" else a.get("Parent")
             text[gid] = text.get(gid, "") + " " + " ".join(a.get(k, "") for k in FIELDS)
     bad = [f"{g}: {pat.search(t).group(0)!r} in '{t.strip()[:100]}'" for g, t in text.items() if pat.search(t)]
-    return lib.report("non_p450_names", not bad, [f"{len(bad)}/{len(text)} genes carry a non-P450 name", *bad[:30]])
+    return lib.report("non_p450_names", not bad, [f"{len(bad)}/{len(text)} genes carry a non-P450 name", *bad[:30]],
+                      score=100 * (len(text) - len(bad)) / len(text))
 
 
 if __name__ == "__main__":

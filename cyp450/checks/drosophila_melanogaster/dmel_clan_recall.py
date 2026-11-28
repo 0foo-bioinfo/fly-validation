@@ -24,13 +24,15 @@ import lib  # noqa: E402
 def main(gff):
     predicted = lib.genes(gff)
     flybase = [g for g in lib.dmel_reference() if g["fbgn"]]
-    lines, complete = [], True
+    lines, complete, rates = [], True, []
     for clan in ("CYP2", "CYP3", "CYP4", "mito"):
         members = [cyp for cyp in flybase if cyp["clan"] == clan]
         missed = [cyp["cyp_name"] for cyp in members if not any(lib.overlaps(cyp, p) for p in predicted)]
         complete = complete and not missed
+        rates.append(100 * (len(members) - len(missed)) / len(members))
         lines.append(f"{clan:<5} {len(members) - len(missed)}/{len(members)}   missed: {', '.join(missed) or '-'}")
-    return lib.report("dmel_clan_recall", complete, lines)
+    # score: the worst clan, since the question is whether any clan is missed
+    return lib.report("dmel_clan_recall", complete, lines, score=min(rates))
 
 
 if __name__ == "__main__":

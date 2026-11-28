@@ -40,7 +40,8 @@ def main(gff, hmm="/fly-data/shared/PF00067.hmm"):
     return lib.report("pf00067_domain", not miss and not no_protein,
                       [f"{len(genes) - len(miss) - len(no_protein)}/{len(genes)} genes hit PF00067",
                        f"no hit ({len(miss)}): {', '.join(miss[:30]) or '-'}{' ...' if len(miss) > 30 else ''}",
-                       f"no protein ({len(no_protein)}): {', '.join(no_protein[:30]) or '-'}"])
+                       f"no protein ({len(no_protein)}): {', '.join(no_protein[:30]) or '-'}"],
+                      score=100 * (len(genes) - len(miss) - len(no_protein)) / len(genes))
 
 
 if __name__ == "__main__":

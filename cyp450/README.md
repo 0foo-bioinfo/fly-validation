@@ -34,6 +34,11 @@ are in three folders:
 
 Exit status = number of FAILs.
 
+Most checks also print a score, the percentage of the items they test that are fine
+(e.g. `[FAIL] protein_length  score 89.2%`). Its definition for each check is in [CHECKS.md](CHECKS.md#scores).
+`run_every_species.py` writes `results/cyp450_all_species.tsv` (PASS/FAIL), `results/cyp450_all_species_scores.tsv`
+(scores) and `results/cyp450_check_summary.tsv` (PASS/FAIL counts plus mean/median/min score per check).
+
 ### Quick and slow checks
 
 Four checks in `checks/all/slow/` take about 2 min each (130 s alone on Amiota

@@ -50,7 +50,7 @@ def main(gff):
     pct = 100 * len(have) / len(proteins)
     return lib.report("motif_c_helix_wxxxr", pct >= PASS_PCT,
                       [f"{len(have)}/{len(proteins)} genes ({pct:.1f}%) have it; pass at {PASS_PCT}%",
-                       f"lacking (residues found): {', '.join(lack[:30]) or '-'}"])
+                       f"lacking (residues found): {', '.join(lack[:30]) or '-'}"], score=pct)
 
 
 if __name__ == "__main__":

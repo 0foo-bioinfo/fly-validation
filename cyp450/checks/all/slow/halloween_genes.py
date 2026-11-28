@@ -43,7 +43,8 @@ def main(gff):
     ok = all(copies[g] == 1 for g in SINGLE) and 1 <= spook <= 2
     lines = [f"{name:<12} {g}: {copies[g]}" for g, name in SINGLE.items()]
     lines.append(f"{'spook(ier)':<12} Cyp307a: {spook}  (expected 1-2)")
-    return lib.report("halloween_genes", ok, lines)
+    right = sum(copies[g] == 1 for g in SINGLE) + (1 <= spook <= 2)
+    return lib.report("halloween_genes", ok, lines, score=100 * right / (len(SINGLE) + 1))
 
 
 if __name__ == "__main__":

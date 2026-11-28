@@ -88,7 +88,7 @@ def main(gff):
     lines += [f"  {describe(g, *genome[g], table)}" for g in misses[:CAP]]
     if len(misses) > CAP:
         lines.append(f"  ... {len(misses) - CAP} more")
-    return lib.report("hog_label", frac >= MIN_CYP, lines)
+    return lib.report("hog_label", frac >= MIN_CYP, lines, score=100 * frac)
 
 
 if __name__ == "__main__":

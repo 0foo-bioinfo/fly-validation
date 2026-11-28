@@ -34,7 +34,7 @@ def main(gff):
     return lib.report("protein_length", ok_pct >= PASS_PCT,
                       [f"{ok_pct:.1f}% of {len(lengths)} genes are {SHORT}-{LONG} aa (pass at {PASS_PCT}%)",
                        f"shorter than {SHORT} ({len(short)}): {', '.join(f'{g}({n})' for n, g in short[:20]) or '-'}",
-                       f"longer than {LONG} ({len(long_)}): {', '.join(f'{g}({n})' for n, g in long_[:20]) or '-'}"])
+                       f"longer than {LONG} ({len(long_)}): {', '.join(f'{g}({n})' for n, g in long_[:20]) or '-'}"], score=ok_pct)
 
 
 if __name__ == "__main__":

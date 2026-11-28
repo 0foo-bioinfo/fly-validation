@@ -38,7 +38,7 @@ def main(gff):
     found = len(flybase) - len(missed)
     return lib.report("dmel_recall", not missed,
                       [f"{found}/{len(flybase)} FlyBase P450s found",
-                       f"missed: {', '.join(sorted(missed)) or '-'}"])
+                       f"missed: {', '.join(sorted(missed)) or '-'}"], score=100 * found / len(flybase))
 
 
 if __name__ == "__main__":

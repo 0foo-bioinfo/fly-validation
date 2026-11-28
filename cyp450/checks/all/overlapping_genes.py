@@ -28,7 +28,7 @@ import lib  # noqa: E402
 def main(gff):
     gs = sorted(lib.genes(gff), key=lambda g: (g["seqid"], g["strand"], g["start"]))
     cds = lib.cds(gff)
-    pairs = []
+    pairs, doubled = [], set()
     for i, a in enumerate(gs):
         for b in gs[i + 1:]:
             # sorted by contig, strand, start: past this point nothing can overlap a
@@ -38,9 +38,12 @@ def main(gff):
                       if s1 <= e2 and s2 <= e1]
             if shared:
                 lo, hi = min(x for x, _ in shared), max(y for _, y in shared)
+                doubled |= {a["id"], b["id"]}
                 pairs.append(f"{a['id']} / {b['id']} ({a['seqid']}:{lo}-{hi}, CDS shared)")
     return lib.report("overlapping_genes", not pairs,
-                      [f"{len(pairs)} same-strand pairs sharing CDS among {len(gs)} genes", *pairs[:30]])
+                      [f"{len(pairs)} same-strand pairs sharing CDS among {len(gs)} genes "
+                       f"({len(doubled)} genes in a pair)", *pairs[:30]],
+                      score=100 * (len(gs) - len(doubled)) / len(gs))
 
 
 if __name__ == "__main__":
