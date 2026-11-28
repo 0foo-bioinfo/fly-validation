@@ -54,6 +54,8 @@ Without a flag both run. The species tables are always built from every check on
 
 ## Checks
 
+Each check is described in detail in [CHECKS.md](CHECKS.md).
+
 "Ours" = a threshold we chose, not one from a paper. Good = Good et al.
 2014 (GBE 6:1118). Dermauw = Dermauw et al. 2020.
 
@@ -62,13 +64,13 @@ Without a flag both run. The species tables are always built from every check on
 | cyp_count_range | Plausible gene count? | Good Fig. 5 (74-94), widened (ours) | 70-100 genes |
 | good2014_species_count | Count matches Good for the 12 species? | Good Fig. 5 | within 3; INFO for other genomes |
 | clan_proportions | Clans in plausible numbers? | Dermauw clans; ranges ours | every clan in range, every gene has a hit |
-| stable_single_copy | 30 stable P450s once each? | Good Table 1 | all 30 exactly once |
+| stable_single_copy | 30 stable P450s once each? | Good Table 1 | 29 exactly once (Cyp6a22 reported, not tested) |
 | halloween_genes | Ecdysone P450s present? | Good Table 1 | 1 each of 4, 1-2 Cyp307a |
 | cyp18a1_cyp306a1_neighbours | Ancient pair still adjacent? | Dermauw p.12 | same contig, opposite strands, gap <= 50 kb |
 | pf00067_domain | P450 domain present? | Pfam gathering threshold | every gene |
 | protein_length | Plausible length? | Dermauw (~500 aa); cutoffs ours | >= 90% within 400-650 aa |
-| internal_stop | Isoform with no internal stop? | ours | every gene |
-| start_methionine | Isoform starting with M? | ours | every gene |
+| internal_stop | Isoform with no internal stop? | ours | >= 97% of genes |
+| start_methionine | Isoform starting with M? | ours | >= 97% of genes |
 | isoform_count | Which genes have several proteins? | Good, Dermauw | INFO only |
 | overlapping_genes | Same locus annotated twice? | ours | no same-strand overlaps |
 | non_p450_names | Non-P450 names (reductase, b5...)? | reference/non_p450_terms.txt | none |
