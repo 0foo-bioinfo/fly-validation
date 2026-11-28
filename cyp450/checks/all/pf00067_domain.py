@@ -5,8 +5,12 @@ Source: Pfam's PF00067 model and its own gathering threshold (--cut_ga), so
 no threshold is ours.
 
 How:
-1. Take each gene's longest protein (one per gene, most likely complete).
-2. Search them with hmmsearch --cut_ga against PF00067.
+1. Take every isoform's protein.
+2. Search them with hmmsearch --cut_ga against PF00067. A gene hits if any
+   one isoform does, as in internal_stop: one P450 isoform makes it a P450
+   gene. (Testing only the longest isoform failed genes whose longest
+   isoform is a read-through or chimeric model, e.g. Scaptomyza pallida
+   gene-G00000003832: 1,006-aa isoform with no domain, 604-aa isoform a full P450.)
 3. List genes with no hit, and genes with no protein at all in the proteome
    (an mRNA ID that gffread did not translate).
 This is independent of how the method chose the gene, so it tests
@@ -26,11 +30,13 @@ import lib  # noqa: E402
 
 
 def main(gff, hmm="/fly-data/shared/PF00067.hmm"):
-    best = lib.longest_per_gene(lib.proteins(gff))
-    hits = lib.hmmer_domains({g: s for g, (_, s) in best.items()}, hmm)
+    prots = lib.proteins(gff)
+    hits = lib.hmmer_domains({m: s for m, (_, s) in prots.items()}, hmm)
+    hit_genes = {gid for m, (gid, _) in prots.items() if m in hits}
+    with_protein = {gid for gid, _ in prots.values()}
     genes = [g["id"] for g in lib.genes(gff)]
-    no_protein = [g for g in genes if g not in best]
-    miss = [g for g in genes if g in best and g not in hits]
+    no_protein = [g for g in genes if g not in with_protein]
+    miss = [g for g in genes if g in with_protein and g not in hit_genes]
     return lib.report("pf00067_domain", not miss and not no_protein,
                       [f"{len(genes) - len(miss) - len(no_protein)}/{len(genes)} genes hit PF00067",
                        f"no hit ({len(miss)}): {', '.join(miss[:30]) or '-'}{' ...' if len(miss) > 30 else ''}",

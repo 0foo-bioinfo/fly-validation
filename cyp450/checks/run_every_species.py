@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Run every single-genome check on every species in /fly-data, in parallel.
+
+Each (species, check) pair is one job: python3 checks/<folder>/<check>.py
+/fly-data/<STEM>/cypome/<STEM>.gff. Same choice of checks as run_all.sh:
+all/ and subset/ for every species, drosophila_melanogaster/ only for
+DROSOPHILA_MELANOGASTER, cross_method never (it takes two GFFs).
+Quick checks sit in <folder>/, slow ones (phmmer, ~2 min each) in <folder>/slow/;
+--quick or --slow runs only that set. The tables are always built from every
+check and every species on disk.
+
+Output, in results/ next to checks/:
+  raw/<STEM>/<check>.txt     the check's full output, then a last line "# exit <code>"
+  cyp450_all_species.tsv     one row per species, one column per check: PASS, FAIL,
+                             INFO or ERROR (crashed or timed out)
+  cyp450_check_summary.tsv   one row per check: how many species PASS / FAIL / INFO / ERROR
+and per species:
+  raw/<STEM>/summary.tsv     per species: check, status, first detail line
+Next to each species' data, only the finished validation output (no temp or partial files):
+  /fly-data/<STEM>/validations/cyp450/<check>.txt and summary.tsv, copied from raw/<STEM>/
+
+Resumable: a pair whose raw file ends in "# exit" is not run again, so a
+stopped run picks up where it left off. --redo-errors reruns the ERROR ones.
+
+Usage:  python3 checks/run_every_species.py [--jobs 6] [--only STEM ...] [--redo-errors] [--quick | --slow]
+"""
+import argparse
+import csv
+import shutil
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+
+CHECKS = Path(__file__).resolve().parent
+RESULTS = CHECKS.parent / "results"
+FLY = Path("/fly-data")
+TIMEOUT = 3600   # seconds per check; the phmmer checks take a few minutes
+
+
+def checks_for(stem, speeds=("quick", "slow")):
+    groups = ["all", "subset"] + (["drosophila_melanogaster"] if stem == "DROSOPHILA_MELANOGASTER" else [])
+    dirs = [g if s == "quick" else f"{g}/slow" for s in speeds for g in groups]
+    return [p for d in dirs for p in sorted((CHECKS / d).glob("*.py")) if p.stem != "cross_method"]
+
+
+def status_of(text):
+    """PASS/FAIL/INFO from the check's header line; ERROR if it crashed, timed out or printed none."""
+    if not text.rstrip().endswith(("# exit 0", "# exit 1")):
+        return "ERROR"
+    for line in text.splitlines():
+        if line.startswith(("[PASS]", "[FAIL]", "[INFO]")):
+            return line[1:5]
+    return "ERROR"
+
+
+def publish(stem, path):
+    """Copy one finished output file next to the species' data."""
+    d = FLY / stem / "validations" / "cyp450"
+    d.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(path, d / path.name)
+
+
+def run(stem, check):
+    out = RESULTS / "raw" / stem / f"{check.stem}.txt"
+    gff = FLY / stem / "cypome" / f"{stem}.gff"
+    t0 = time.time()
+    try:
+        r = subprocess.run([sys.executable, str(check), str(gff)], capture_output=True, text=True,
+                           timeout=TIMEOUT)
+        text = r.stdout + (r.stderr and f"\n# stderr\n{r.stderr}") + f"\n# exit {r.returncode}\n"
+    except subprocess.TimeoutExpired:
+        text = f"# timeout after {TIMEOUT}s\n"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    part = out.with_suffix(".part")
+    part.write_text(text)
+    part.replace(out)
+    publish(stem, out)
+    return stem, check.stem, status_of(text), round(time.time() - t0)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--jobs", type=int, default=6)
+    ap.add_argument("--only", nargs="*")
+    ap.add_argument("--redo-errors", action="store_true")
+    speed = ap.add_mutually_exclusive_group()
+    speed.add_argument("--quick", action="store_true", help="only the quick checks")
+    speed.add_argument("--slow", action="store_true", help="only the slow (phmmer) checks")
+    a = ap.parse_args()
+    speeds = ["quick"] if a.quick else ["slow"] if a.slow else ["quick", "slow"]
+    all_stems = sorted(p.parent.parent.name for p in FLY.glob("*/cypome/*.gff") if p.stem == p.parent.parent.name)
+    stems = [s for s in all_stems if s in a.only] if a.only else all_stems
+
+    todo, done = [], 0
+    for s in stems:
+        for c in checks_for(s, speeds):
+            raw = RESULTS / "raw" / s / f"{c.stem}.txt"
+            if raw.exists() and not (a.redo_errors and status_of(raw.read_text()) == "ERROR"):
+                done += 1
+                continue
+            todo.append((s, c))
+    print(f"{len(stems)} species; {done} checks already done, {len(todo)} to run, {a.jobs} at a time",
+          flush=True)
+
+    t0 = time.time()
+    with ThreadPoolExecutor(a.jobs) as pool:
+        futures = [pool.submit(run, s, c) for s, c in todo]
+        for i, f in enumerate(as_completed(futures), 1):
+            stem, check, status, sec = f.result()
+            print(f"{i}/{len(todo)} {stem} {check} {status} {sec}s  ({(time.time() - t0) / 60:.0f} min)",
+                  flush=True)
+
+    # the tables, from every raw file on disk (this run's and earlier ones), for every species,
+    # so a run with --only does not shrink them
+    stems = all_stems
+    names = sorted({c.stem for s in stems for c in checks_for(s)})
+    rows, counts = [], {n: {"PASS": 0, "FAIL": 0, "INFO": 0, "ERROR": 0, "missing": 0} for n in names}
+    for s in stems:
+        row = {"stem": s}
+        for n in names:
+            raw = RESULTS / "raw" / s / f"{n}.txt"
+            if n.startswith("dmel_") and s != "DROSOPHILA_MELANOGASTER":
+                row[n] = ""
+                continue
+            st = status_of(raw.read_text()) if raw.exists() else "missing"
+            row[n] = st
+            counts[n][st] += 1
+        rows.append(row)
+    for s in stems:
+        (RESULTS / "raw" / s).mkdir(parents=True, exist_ok=True)
+        with open(RESULTS / "raw" / s / "summary.tsv", "w") as f:
+            f.write("check\tstatus\tdetail\n")
+            for c in checks_for(s):
+                raw = RESULTS / "raw" / s / f"{c.stem}.txt"
+                text = raw.read_text() if raw.exists() else ""
+                detail = next((l.strip() for l in text.splitlines() if l.startswith("    ")), "")
+                f.write(f"{c.stem}\t{status_of(text) if raw.exists() else 'missing'}\t{detail}\n")
+        publish(s, RESULTS / "raw" / s / "summary.tsv")
+    with open(RESULTS / "cyp450_all_species.tsv", "w") as f:
+        w = csv.DictWriter(f, ["stem"] + names, delimiter="\t")
+        w.writeheader()
+        w.writerows(rows)
+    with open(RESULTS / "cyp450_check_summary.tsv", "w") as f:
+        f.write("check\tPASS\tFAIL\tINFO\tERROR\tmissing\n")
+        for n in names:
+            c = counts[n]
+            f.write(f"{n}\t{c['PASS']}\t{c['FAIL']}\t{c['INFO']}\t{c['ERROR']}\t{c['missing']}\n")
+    errors = sum(c["ERROR"] for c in counts.values())
+    print(f"done: {len(stems)} species, {errors} ERROR -> {RESULTS}/cyp450_all_species.tsv", flush=True)
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

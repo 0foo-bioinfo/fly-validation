@@ -12,7 +12,9 @@ and only reports the orientation. MAX_GAP is our choice: generous, since
 only adjacency matters.
 
 How:
-1. Take each gene's longest protein (one per gene, most likely complete).
+1. Take each gene's longest protein (one per gene, most likely complete),
+   and only if it is at least MIN_AA (300) aa: shorter ones are fragments
+   that would count as extra copies (audit 2026-11-28).
 2. Name each predicted gene after its best phmmer hit (E <= 1e-10) among the
    87 melanogaster P450s (reference/dmel_cyp_proteins.faa).
 3. Find the one Cyp18a1 and the one Cyp306a1, then compare contig, strands
@@ -28,15 +30,17 @@ Usage: python3 cyp18a1_cyp306a1_neighbours.py STEM.gff
 """
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "reference"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent / "reference"))
 import lib  # noqa: E402
 
 MAX_GAP = 50000
+MIN_AA = 300
 
 
 def main(gff):
     genes = {g["id"]: g for g in lib.genes(gff)}
-    proteins = {g: s for g, (_, s) in lib.longest_per_gene(lib.proteins(gff)).items()}
+    # fragments (< MIN_AA) would be named after a gene and count as an extra copy
+    proteins = {g: s for g, (_, s) in lib.longest_per_gene(lib.proteins(gff)).items() if len(s) >= MIN_AA}
     best = lib.phmmer_best_hits(proteins, lib.REFERENCE / "dmel_cyp_proteins.faa")
     a = [genes[g] for g, (t, _) in best.items() if t == "Cyp18a1"]
     b = [genes[g] for g, (t, _) in best.items() if t == "Cyp306a1"]

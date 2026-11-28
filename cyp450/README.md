@@ -26,14 +26,29 @@ IDs and names differ between routes; coordinates do not.
 `checks/run_all.sh` runs every check except `cross_method` (it takes two GFFs). The checks
 are in three folders:
 
-- `checks/all/`: any genome.
+- `checks/all/`: any genome (slow ones in `checks/all/slow/`).
 - `checks/subset/`: genomes with a published reference (`good2014_species_count`: the 12
   species in Good 2014). Other genomes get INFO.
 - `checks/drosophila_melanogaster/`: melanogaster only, against FlyBase. `run_all.sh` skips
   them for other genomes.
 
 Exit status = number of FAILs.
-The phmmer checks take about a minute each when the CPUs are busy.
+
+### Quick and slow checks
+
+Four checks in `checks/all/slow/` take about 2 min each (130 s alone on Amiota
+communis, ~250 s with 12 jobs in parallel): `clan_proportions`, `stable_single_copy`,
+`halloween_genes`, `cyp18a1_cyp306a1_neighbours`. Each names every gene by
+phmmer against the 87 melanogaster P450s; phmmer runs one search per gene
+(~1.6 s each). Every other check takes under 5 s
+(hmmsearch/hmmalign checks 2-4 s, the rest under 1 s).
+
+    checks/run_all.sh --quick X.gff                        # quick only, ~30 s
+    checks/run_all.sh --slow X.gff                         # slow only, ~9 min
+    python3 checks/run_every_species.py --quick            # 301 species, quick only
+    python3 checks/run_every_species.py --slow --jobs 6    # slow only
+
+Without a flag both run. The species tables are always built from every check on disk.
 
     python3 checks/all/cross_method.py /fly-data/X/cypome/X.gff /bioinformatics/cypome/via-annotation/gff/X.gff
 
@@ -67,6 +82,7 @@ The phmmer checks take about a minute each when the CPUs are busy.
 | dmel_precision | Every gene a FlyBase P450? | FlyBase, minus 4 broken loci | no false positives |
 | dmel_one_to_one | Split or merged models? | FlyBase | none |
 | dmel_cyp6a_cluster | Cyp6a cluster whole and in order? | Good, Dermauw | each once, in order |
+| hog_label | Do the annotation's HOG codes call these genes P450s? | hog= codes, labelled by product text (reference/hog_labels.tsv) | >= 90% of genes with a HOG code in a cyp HOG; INFO for melanogaster (no codes) |
 | cross_method | Where do two routes disagree? | - | INFO only |
 
 Motifs are read at fixed PF00067 model columns after hmmalign, not by regex:
@@ -85,6 +101,8 @@ What the checks compare against.
   checks name genes by their best hit here (E <= 1e-10).
 - `non_p450_terms.txt`: regexes for names that are not P450s.
 - `lib.py`: shared helpers every check imports (reading GFFs and proteins, the FlyBase set, hmmer/phmmer, the report format). No check logic.
+- `hog_labels.tsv`: every HOG code in the 301 annotations, labelled cyp / mixed / not_cyp / unscored by the share of its genes named P450. `hog_label.py` reads it.
+- `make_hog_labels.py`: writes `hog_labels.tsv` (about 3.5 min). Rerun if the annotations change.
 - `make_dmel_reference.py`: writes `dmel_cyp_proteins.faa`. Rerun if
   `flybase_cyps.tsv` or the melanogaster proteome changes.
 

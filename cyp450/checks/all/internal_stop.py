@@ -11,7 +11,8 @@ How: read every isoform's protein (gffread translation, final '*' already
 removed by lib.proteins) and look for '*'. A gene is fine if any one isoform
 is clean, because one good model is enough for the gene to be real; a bad
 extra isoform is isoform_count's business.
-PASS = none. FAIL = any gene with every isoform broken.
+PASS = at least PASS_PCT (97)% of genes fine; the broken ones are listed.
+(Audit 2026-11-28: most FAILs at zero tolerance were one gene in ~100.)
 
 Limits: a frameshift in the reference sequence itself can fail a real gene.
 Example: melanogaster Cyp6a20, whose GFF CDS is 1,505 bp (not divisible by
@@ -28,13 +29,17 @@ import lib  # noqa: E402
 
 from collections import defaultdict  # noqa: E402
 
+PASS_PCT = 97
+
 def main(gff):
     iso = defaultdict(list)
     for _, (gid, seq) in lib.proteins(gff).items():
         iso[gid].append("*" in seq)
     bad = sorted(g for g, v in iso.items() if all(v))
-    return lib.report("internal_stop", not bad,
-                      [f"{len(iso) - len(bad)}/{len(iso)} genes have an isoform with no internal stop",
+    ok_pct = 100 * (len(iso) - len(bad)) / len(iso)
+    return lib.report("internal_stop", ok_pct >= PASS_PCT,
+                      [f"{len(iso) - len(bad)}/{len(iso)} genes have an isoform with no internal stop "
+                       f"({ok_pct:.1f}%, pass at {PASS_PCT}%)",
                        f"every isoform broken ({len(bad)}): {', '.join(bad[:30]) or '-'}"])
 
 

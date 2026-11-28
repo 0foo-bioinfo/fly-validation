@@ -76,6 +76,40 @@ def mrnas(gff):
     return out
 
 
+def cds(gff):
+    """gene ID -> list of (start, end) of the CDS pieces of all its mRNAs."""
+    parent, rows = {}, []
+    for line in open(gff):
+        c = line.split("\t")
+        if len(c) == 9 and c[2] in ("mRNA", "CDS"):
+            a = attributes(c[8])
+            if c[2] == "mRNA":
+                parent[a.get("ID")] = a.get("Parent")
+            else:
+                rows.append((a.get("Parent", ""), int(c[3]), int(c[4])))
+    out = {}
+    for p, start, end in rows:
+        for m in p.split(","):
+            out.setdefault(parent.get(m), []).append((start, end))
+    return out
+
+
+def mrna_attributes(gff):
+    """mRNA ID -> its attributes dict (Parent = gene ID; hog, product where the annotation has them)."""
+    out = {}
+    for line in open(gff):
+        c = line.split("\t")
+        if len(c) == 9 and c[2] == "mRNA":
+            a = attributes(c[8])
+            out[a.get("ID")] = a
+    return out
+
+
+def hog_labels():
+    """HOG code -> row of reference/hog_labels.tsv (made by make_hog_labels.py)."""
+    return {r["hog"]: r for r in csv.DictReader(open(REFERENCE / "hog_labels.tsv"), delimiter="\t")}
+
+
 def read_fasta(path):
     """Yield (name, full header, sequence); name is the header's first word."""
     name, hdr, seq = None, None, []
@@ -195,7 +229,8 @@ def phmmer_best_hits(seqs, db, evalue=1e-10):
         with open(f"{t}/q.faa", "w") as f:
             for n, s in seqs.items():
                 f.write(f">{n}\n{s.replace('*', 'X')}\n")
-        subprocess.run(["phmmer", "--noali", "--cpu", "4", "-E", str(evalue), "--tblout", f"{t}/t",
+        # one thread: the runners run many species at once (scores do not depend on threads)
+        subprocess.run(["phmmer", "--noali", "--cpu", "1", "-E", str(evalue), "--tblout", f"{t}/t",
                         "-o", os.devnull, f"{t}/q.faa", str(db)], check=True)
         best = {}
         for line in open(f"{t}/t"):

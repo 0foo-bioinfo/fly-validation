@@ -8,7 +8,9 @@ fly cannot live without these, so a missing one is a missed gene or a broken
 assembly.
 
 How:
-1. Take each gene's longest protein (one per gene, most likely complete).
+1. Take each gene's longest protein (one per gene, most likely complete),
+   and only if it is at least MIN_AA (300) aa: shorter ones are fragments
+   that would count as extra copies (audit 2026-11-28).
 2. Name each predicted gene after its best phmmer hit (E <= 1e-10) among the
    87 melanogaster P450s (reference/dmel_cyp_proteins.faa).
 3. Count how many predicted genes carry each Halloween name. Cyp307a1 and
@@ -24,15 +26,17 @@ Usage: python3 halloween_genes.py STEM.gff
 """
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "reference"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent / "reference"))
 import lib  # noqa: E402
 from collections import Counter  # noqa: E402
 
 SINGLE = {"Cyp306a1": "phantom", "Cyp302a1": "disembodied", "Cyp315a1": "shadow", "Cyp314a1": "shade"}
+MIN_AA = 300
 
 
 def main(gff):
-    proteins = {g: s for g, (_, s) in lib.longest_per_gene(lib.proteins(gff)).items()}
+    # fragments (< MIN_AA) would be named after a gene and count as an extra copy
+    proteins = {g: s for g, (_, s) in lib.longest_per_gene(lib.proteins(gff)).items() if len(s) >= MIN_AA}
     best = lib.phmmer_best_hits(proteins, lib.REFERENCE / "dmel_cyp_proteins.faa")
     copies = Counter(target for target, _ in best.values())
     spook = copies["Cyp307a1"] + copies["Cyp307a2"]

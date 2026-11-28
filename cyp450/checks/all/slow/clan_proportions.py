@@ -4,7 +4,8 @@
 Insects have four P450 clans (Dermauw et al. 2020): CYP2, CYP3, CYP4 and
 mitochondrial. Melanogaster has 7 / 36 / 32 / 12 (FlyBase clan groups, in
 reference/flybase_cyps.tsv). The ranges are our choice around the melanogaster
-numbers. CYP3 and CYP4 hold the families that expand and contract (Cyp6,
+numbers; the CYP3 top (58) is the 95th percentile over the 301 genomes
+(audit 2026-11-28; it was 50). CYP3 and CYP4 hold the families that expand and contract (Cyp6,
 Cyp4p, Cyp313a ...), so their ranges are wide; CYP2 and mito are mostly
 conserved single-copy genes, so theirs are narrow.
 
@@ -28,11 +29,11 @@ Usage: python3 clan_proportions.py STEM.gff
 import sys
 from collections import Counter
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "reference"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent / "reference"))
 import lib  # noqa: E402
 
 # clan: (melanogaster, low, high)
-CLANS = {"CYP2": (7, 6, 10), "CYP3": (36, 25, 50), "CYP4": (32, 22, 40), "mito": (12, 9, 14)}
+CLANS = {"CYP2": (7, 6, 10), "CYP3": (36, 25, 58), "CYP4": (32, 22, 40), "mito": (12, 9, 14)}
 
 
 def main(gff):

@@ -14,7 +14,12 @@ How:
    a protein belongs to.
 3. Keep the longest protein per gene, for the same reason as
    lib.longest_per_gene: it is the most likely to be complete.
-4. Write them sorted by CYP name, and print any of the 87 with no protein.
+4. Replace the proteins listed in dmel_protein_fixes.faa (Cyp6a14, Cyp6a20)
+   with NCBI's. Their genome CDS carries a reference-sequence indel, so the
+   gffread protein is garbled (19 and 27 internal stops) and their orthologs
+   in other species got the wrong name (simulans: Cyp6a14 -> Cyp6a13,
+   Cyp6a20 -> Cyp6a19).
+5. Write them sorted by CYP name, and print any of the 87 with no protein.
 
 Rerun only if the truth TSV or the melanogaster proteome changes.
 
@@ -34,6 +39,9 @@ for name, hdr, seq in lib.read_fasta(lib.FLY / "DROSOPHILA_MELANOGASTER" / "prot
         seq = seq.rstrip("*")
         if gene not in best or len(seq) > len(best[gene]):
             best[gene] = seq
+fixes = {name: seq for name, _, seq in lib.read_fasta(lib.REFERENCE / "dmel_protein_fixes.faa")}
+for gid in best:
+    best[gid] = fixes.get(ref[gid]["cyp_name"], best[gid])
 missing = set(ref) - set(best)
 with open(lib.REFERENCE / "dmel_cyp_proteins.faa", "w") as f:
     for gid, seq in sorted(best.items(), key=lambda x: ref[x[0]]["cyp_name"]):
