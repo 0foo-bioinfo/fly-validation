@@ -52,6 +52,7 @@ phmmer against the 87 melanogaster P450s; phmmer runs one search per gene
     checks/run_all.sh --slow X.gff                         # slow only, ~9 min
     python3 checks/run_every_species.py --quick            # 301 species, quick only
     python3 checks/run_every_species.py --slow --jobs 6    # slow only
+    python3 checks/run_every_species.py --route cypome-hog --quick   # the cypome-hog GFFs; output in results/cypome-hog/
 
 Without a flag both run. The species tables are always built from every check on disk.
 
