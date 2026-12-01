@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Label every HOG code in the genome annotations as cyp / mixed / not_cyp / unscored.
 
-The annotation (/fly-data/<STEM>/genome/<STEM>_final.gff) puts hog=<code> on
+The annotation (/fly-data/species/<STEM>/genome-via-dhakad-paper/<STEM>_final.gff) puts hog=<code> on
 mRNA lines (not gene lines, not every isoform). Many mRNAs also carry a
 product= text. Across all genomes, a HOG whose genes are named P450s is a
 P450 orthogroup. checks/all/hog_label.py uses this table.
@@ -76,7 +76,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", type=int, default=8)
     a = ap.parse_args()
-    gffs = sorted(lib.FLY.glob("*/genome/*_final.gff"))
+    gffs = sorted(lib.FLY.glob("*/genome-via-dhakad-paper/*_final.gff"))
     total, genomes = defaultdict(Counter), Counter()
     with Pool(a.jobs) as pool:
         for i, per in enumerate(pool.imap_unordered(scan, gffs), 1):

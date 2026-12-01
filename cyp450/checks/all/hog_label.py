@@ -2,7 +2,7 @@
 """Do the annotation's HOG codes agree that the predicted CYP genes are P450s?
 
 Source: the hog= codes (hierarchical orthogroups) on mRNA lines of
-/fly-data/<STEM>/genome/<STEM>_final.gff, labelled across all 301 genomes by
+/fly-data/species/<STEM>/genome-via-dhakad-paper/<STEM>_final.gff, labelled across all 301 genomes by
 reference/make_hog_labels.py: a HOG is cyp when >= 90% of its genes with a
 product text are named cytochrome P450 (mixed 0.5-0.9, not_cyp < 0.5,
 unscored when no gene has a usable product). Independent of the PF00067
@@ -72,7 +72,7 @@ def main(gff):
     if not with_hog:
         return lib.report("hog_label", None, [f"{len(cyp_genes)} CYP genes, none with a HOG code ({stem})"])
 
-    genome = gene_hogs(lib.mrna_attributes(lib.FLY / stem / "genome" / f"{stem}_final.gff"))
+    genome = gene_hogs(lib.mrna_attributes(lib.FLY / stem / "genome-via-dhakad-paper" / f"{stem}_final.gff"))
     misses = sorted(g for g, (hogs, _) in genome.items()
                     if g not in set(cyp_genes) and any(table.get(h, {}).get("label") == "cyp" for h in hogs))
 

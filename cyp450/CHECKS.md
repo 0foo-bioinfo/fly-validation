@@ -52,7 +52,7 @@ pair), and the INFO-only isoform_count and cross_method.
 - **Matching to FlyBase.** A predicted gene matches a FlyBase gene if they
   overlap on the same contig and strand. IDs and names differ between routes,
   but coordinates do not.
-- **Proteins** are looked up by mRNA ID in `/fly-data/<STEM>/proteome/<STEM>.faa`
+- **Proteins** are looked up by mRNA ID in `/fly-data/species/<STEM>/proteome-via-gffread/<STEM>.faa`
   (gffread). They are not translated again, so the checks test the gene set and not our translation.
 - **"Any isoform" checks** (`internal_stop`, `start_methionine`, `pf00067_domain`):
   a gene is fine if one isoform is fine, because one good model is enough for
@@ -227,7 +227,7 @@ pair), and the INFO-only isoform_count and cross_method.
 - **Question:** Do the annotation's HOG (hierarchical orthogroup) codes agree
   that these genes are P450s? This is independent of the PF00067 search.
 - **Source:** the `hog=` codes on mRNA lines of
-  `/fly-data/<STEM>/genome/<STEM>_final.gff`. `reference/make_hog_labels.py` labels each
+  `/fly-data/species/<STEM>/genome-via-dhakad-paper/<STEM>_final.gff`. `reference/make_hog_labels.py` labels each
   HOG across all 301 genomes by the share of its named genes that are called
   cytochrome P450:
   - **cyp** if the share is >= 90%

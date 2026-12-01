@@ -2,7 +2,7 @@
 # Run every single-genome check on one CYP GFF (named <STEM>.gff).
 # all/ and subset/ run on every genome (subset checks print INFO for genomes
 # they have no reference for); drosophila_melanogaster/ only when the stem is DROSOPHILA_MELANOGASTER.
-#   checks/run_all.sh [--quick | --slow] /fly-data/DROSOPHILA_MELANOGASTER/cypome/DROSOPHILA_MELANOGASTER.gff
+#   checks/run_all.sh [--quick | --slow] /fly-data/species/DROSOPHILA_MELANOGASTER/cypome-via-proteome/DROSOPHILA_MELANOGASTER.gff
 # Quick checks sit in <group>/, slow ones (phmmer, ~2 min each) in <group>/slow/.
 # Default runs both; --quick only the quick ones, --slow only the slow ones.
 # Exit status = number of FAILed checks.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Write reference/dmel_cyp_proteins.faa: the longest protein of each of the 87 FlyBase
-P450s, from /fly-data/DROSOPHILA_MELANOGASTER/proteome/DROSOPHILA_MELANOGASTER.faa. Header: >cyp_name clan=.. fbgn=..
+P450s, from /fly-data/species/DROSOPHILA_MELANOGASTER/proteome-via-gffread/DROSOPHILA_MELANOGASTER.faa. Header: >cyp_name clan=.. fbgn=..
 Used by the checks that assign other genomes' CYPs to a melanogaster family/clan.
 
 Why: the phmmer checks (clan_proportions, halloween_genes, stable_single_copy,
@@ -32,7 +32,7 @@ import lib  # noqa: E402
 
 ref = {g["id"]: g for g in lib.dmel_reference() if g["fbgn"]}
 best = {}
-for name, hdr, seq in lib.read_fasta(lib.FLY / "DROSOPHILA_MELANOGASTER" / "proteome" / "DROSOPHILA_MELANOGASTER.faa"):
+for name, hdr, seq in lib.read_fasta(lib.FLY / "DROSOPHILA_MELANOGASTER" / "proteome-via-gffread" / "DROSOPHILA_MELANOGASTER.faa"):
     # header words after the name are key=value pairs, e.g. gene=gene-Dmel_CG45760
     gene = dict(t.split("=", 1) for t in hdr.split()[1:] if "=" in t).get("gene")
     if gene in ref:

@@ -2,7 +2,7 @@
 """Run every single-genome check on every species in /fly-data, in parallel.
 
 Each (species, check) pair is one job: python3 checks/<folder>/<check>.py
-/fly-data/<STEM>/cypome/<STEM>.gff. Same choice of checks as run_all.sh:
+/fly-data/species/<STEM>/cypome-via-proteome/<STEM>.gff. Same choice of checks as run_all.sh:
 all/ and subset/ for every species, drosophila_melanogaster/ only for
 DROSOPHILA_MELANOGASTER, cross_method never (it takes two GFFs).
 Quick checks sit in <folder>/, slow ones (phmmer, ~2 min each) in <folder>/slow/;
@@ -20,16 +20,16 @@ Output, in results/ next to checks/:
 and per species:
   raw/<STEM>/summary.tsv     per species: check, status, score, first detail line
 Next to each species' data, only the finished validation output (no temp or partial files):
-  /fly-data/<STEM>/validations/cyp450/<check>.txt and summary.tsv, copied from raw/<STEM>/
+  /fly-data/species/<STEM>/validations/cyp450/<check>.txt and summary.tsv, copied from raw/<STEM>/
 
 Resumable: a pair whose raw file ends in "# exit" is not run again, so a
 stopped run picks up where it left off. --redo-errors reruns the ERROR ones.
 
---route picks which CYP GFFs to check: cypome (default, /fly-data/<STEM>/cypome/) or another
-folder next to it, e.g. cypome-hog. Another route's output goes to results/<route>/ and
-/fly-data/<STEM>/validations/cyp450-<route>/, with the same file names, so routes never mix.
+--route picks which CYP GFFs to check: cypome-via-proteome (default, /fly-data/species/<STEM>/cypome-via-proteome/) or another
+folder next to it, e.g. cypome-via-hog. Another route's output goes to results/<route>/ and
+/fly-data/species/<STEM>/validations/cyp450-<route>/, with the same file names, so routes never mix.
 
-Usage:  python3 checks/run_every_species.py [--route cypome-hog] [--jobs 6] [--only STEM ...] [--redo-errors] [--quick | --slow]
+Usage:  python3 checks/run_every_species.py [--route cypome-via-hog] [--jobs 6] [--only STEM ...] [--redo-errors] [--quick | --slow]
 """
 import argparse
 import csv
@@ -43,8 +43,8 @@ from pathlib import Path
 
 CHECKS = Path(__file__).resolve().parent
 RESULTS = CHECKS.parent / "results"   # results/<route>/ for routes other than cypome (main sets it)
-ROUTE = "cypome"
-FLY = Path("/fly-data")
+ROUTE = "cypome-via-proteome"
+FLY = Path("/fly-data/species")
 TIMEOUT = 3600   # seconds per check; the phmmer checks take a few minutes
 
 
@@ -74,7 +74,7 @@ def score_of(text):
 
 def publish(stem, path):
     """Copy one finished output file next to the species' data."""
-    d = FLY / stem / "validations" / ("cyp450" if ROUTE == "cypome" else f"cyp450-{ROUTE}")
+    d = FLY / stem / "validations" / ("cyp450" if ROUTE == "cypome-via-proteome" else f"cyp450-{ROUTE}")
     d.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(path, d / path.name)
 
@@ -100,7 +100,7 @@ def run(stem, check):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", type=int, default=6)
-    ap.add_argument("--route", default="cypome", help="CYP GFF folder under /fly-data/<STEM>/ (cypome, cypome-hog)")
+    ap.add_argument("--route", default="cypome-via-proteome", help="CYP GFF folder under /fly-data/species/<STEM>/ (cypome-via-proteome, cypome-via-hog)")
     ap.add_argument("--only", nargs="*")
     ap.add_argument("--redo-errors", action="store_true")
     speed = ap.add_mutually_exclusive_group()
@@ -109,7 +109,7 @@ def main():
     a = ap.parse_args()
     global RESULTS, ROUTE
     ROUTE = a.route
-    if ROUTE != "cypome":
+    if ROUTE != "cypome-via-proteome":
         RESULTS = RESULTS / ROUTE
     speeds = ["quick"] if a.quick else ["slow"] if a.slow else ["quick", "slow"]
     all_stems = sorted(p.parent.parent.name for p in FLY.glob(f"*/{ROUTE}/*.gff") if p.stem == p.parent.parent.name)

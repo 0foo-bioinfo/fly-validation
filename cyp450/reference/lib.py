@@ -7,9 +7,9 @@ report format. No check logic lives here, so each check's reasoning stays
 visible in its own file.
 
 Input contract. Every check takes one CYP GFF named <STEM>.gff, with gene
-lines plus their mRNA/exon/CDS lines, such as /fly-data/<STEM>/cypome/<STEM>.gff.
+lines plus their mRNA/exon/CDS lines, such as /fly-data/species/<STEM>/cypome-via-proteome/<STEM>.gff.
 The stem picks the genome. Proteins are not re-translated from the GFF: they
-are looked up by mRNA ID in /fly-data/<STEM>/proteome/<STEM>.faa (made by gffread from
+are looked up by mRNA ID in /fly-data/species/<STEM>/proteome-via-gffread/<STEM>.faa (made by gffread from
 the same GFFs and assemblies). So the checks test the gene set, not our
 translation.
 
@@ -29,10 +29,10 @@ from urllib.parse import unquote
 
 HERE = Path(__file__).resolve().parent
 REFERENCE = HERE   # lib.py sits in reference/, next to the files it reads
-FLY = Path("/fly-data")   # /fly-data/<STEM>/{genome,proteome,cypome}/ and /fly-data/shared/
+FLY = Path("/fly-data/species")   # /fly-data/species/<STEM>/{genome-via-dhakad-paper,proteome-via-gffread,cypome-via-proteome,cypome-via-hog}/; shared files in /fly-data/shared/
 # The full melanogaster annotation, used for FlyBase gene coordinates.
 # Override with the DMEL_GFF environment variable.
-DMEL_GFF = Path(os.environ.get("DMEL_GFF", FLY / "DROSOPHILA_MELANOGASTER" / "genome" / "DROSOPHILA_MELANOGASTER_final.gff"))
+DMEL_GFF = Path(os.environ.get("DMEL_GFF", FLY / "DROSOPHILA_MELANOGASTER" / "genome-via-dhakad-paper" / "DROSOPHILA_MELANOGASTER_final.gff"))
 
 
 def attributes(field):
@@ -126,7 +126,7 @@ def read_fasta(path):
 
 
 def proteins(gff):
-    """mRNA ID -> (gene ID, protein) for the GFF's mRNAs, from /fly-data/<STEM>/proteome/<STEM>.faa.
+    """mRNA ID -> (gene ID, protein) for the GFF's mRNAs, from /fly-data/species/<STEM>/proteome-via-gffread/<STEM>.faa.
     Final stop '*' removed.
 
     Looked up by mRNA ID, not translated here, so every route is judged on the
@@ -135,7 +135,7 @@ def proteins(gff):
     m = mrnas(gff)
     if not m:
         sys.exit(f"{gff}: no mRNA lines")
-    faa = FLY / stem_of(gff) / "proteome" / f"{stem_of(gff)}.faa"
+    faa = FLY / stem_of(gff) / "proteome-via-gffread" / f"{stem_of(gff)}.faa"
     if not faa.exists():
         sys.exit(f"no proteome for {stem_of(gff)}: {faa}")
     out = {}

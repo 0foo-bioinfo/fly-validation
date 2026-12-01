@@ -9,10 +9,10 @@ gives the question, the source, how it works and its limits.
 ## Input
 
 One CYP GFF named `<STEM>.gff`, with gene lines plus their mRNA/exon/CDS
-lines, such as `/fly-data/<STEM>/cypome/<STEM>.gff`. The stem picks the genome.
+lines, such as `/fly-data/species/<STEM>/cypome-via-proteome/<STEM>.gff`. The stem picks the genome.
 
 Proteins are not re-translated. They are looked up by mRNA ID in
-`/fly-data/<STEM>/proteome/<STEM>.faa` (gffread, from the same GFFs and assemblies), so
+`/fly-data/species/<STEM>/proteome-via-gffread/<STEM>.faa` (gffread, from the same GFFs and assemblies), so
 the checks test the gene set, not our translation.
 
 Predicted genes match FlyBase genes by overlap on the same contig and strand.
@@ -20,8 +20,8 @@ IDs and names differ between routes; coordinates do not.
 
 ## Run
 
-    python3 checks/drosophila_melanogaster/dmel_recall.py /fly-data/DROSOPHILA_MELANOGASTER/cypome/DROSOPHILA_MELANOGASTER.gff
-    checks/run_all.sh /fly-data/DROSOPHILA_MELANOGASTER/cypome/DROSOPHILA_MELANOGASTER.gff
+    python3 checks/drosophila_melanogaster/dmel_recall.py /fly-data/species/DROSOPHILA_MELANOGASTER/cypome-via-proteome/DROSOPHILA_MELANOGASTER.gff
+    checks/run_all.sh /fly-data/species/DROSOPHILA_MELANOGASTER/cypome-via-proteome/DROSOPHILA_MELANOGASTER.gff
 
 `checks/run_all.sh` runs every check except `cross_method` (it takes two GFFs). The checks
 are in three folders:
@@ -52,11 +52,11 @@ phmmer against the 87 melanogaster P450s; phmmer runs one search per gene
     checks/run_all.sh --slow X.gff                         # slow only, ~9 min
     python3 checks/run_every_species.py --quick            # 301 species, quick only
     python3 checks/run_every_species.py --slow --jobs 6    # slow only
-    python3 checks/run_every_species.py --route cypome-hog --quick   # the cypome-hog GFFs; output in results/cypome-hog/
+    python3 checks/run_every_species.py --route cypome-via-hog --quick   # the cypome-via-hog GFFs; output in results/cypome-via-hog/
 
 Without a flag both run. The species tables are always built from every check on disk.
 
-    python3 checks/all/cross_method.py /fly-data/X/cypome/X.gff /bioinformatics/cypome/via-annotation/gff/X.gff
+    python3 checks/all/cross_method.py /fly-data/species/X/cypome-via-proteome/X.gff /bioinformatics/cypome/via-annotation/gff/X.gff
 
 ## Checks
 
