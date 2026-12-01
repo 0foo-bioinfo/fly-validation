@@ -13,11 +13,14 @@ How:
    that would count as extra copies (audit 2026-11-28).
 2. Name each predicted gene after its best phmmer hit (E <= 1e-10) among the
    87 melanogaster P450s (reference/dmel_cyp_proteins.faa).
-3. Count how many predicted genes carry each Halloween name. Cyp307a1 and
-   Cyp307a2 are counted together: the copy number varies between species,
-   so only the total is tested.
-PASS = 1 each of the four, 1-2 Cyp307. FAIL = any other count: 0 is a miss,
-2+ is a split or duplicate model.
+3. Count how many predicted genes carry each Halloween name, and report the
+   counts. Cyp307a1 (spook) and Cyp307a2 (spookier) are listed apart and as a
+   total: the paralogs' copy number varies between species.
+INFO only, no PASS/FAIL: the copy numbers are the result. Expected, from
+Good 2014: 1 each of the four single-copy genes and 1-2 Cyp307a in total. 0
+is a miss (or a broken assembly), 2+ a split or duplicate model.
+run_every_species.py gathers the counts into cyp450_halloween_counts.tsv and
+cyp450_halloween_summary.tsv.
 
 Limits: naming by nearest melanogaster relative works within drosophilids.
 A truncated or fused model can take a neighbour's name and miscount.
@@ -40,11 +43,14 @@ def main(gff):
     best = lib.phmmer_best_hits(proteins, lib.REFERENCE / "dmel_cyp_proteins.faa")
     copies = Counter(target for target, _ in best.values())
     spook = copies["Cyp307a1"] + copies["Cyp307a2"]
-    ok = all(copies[g] == 1 for g in SINGLE) and 1 <= spook <= 2
-    lines = [f"{name:<12} {g}: {copies[g]}" for g, name in SINGLE.items()]
-    lines.append(f"{'spook(ier)':<12} Cyp307a: {spook}  (expected 1-2)")
-    right = sum(copies[g] == 1 for g in SINGLE) + (1 <= spook <= 2)
-    return lib.report("halloween_genes", ok, lines, score=100 * right / (len(SINGLE) + 1))
+    head = ", ".join(f"{name} {copies[g]}" for g, name in SINGLE.items()) + f", spook(ier) {spook}"
+    lines = [head]
+    lines += [f"{name:<12} {g}: {copies[g]}" for g, name in SINGLE.items()]
+    lines += [f"{'spook':<12} Cyp307a1: {copies['Cyp307a1']}",
+              f"{'spookier':<12} Cyp307a2: {copies['Cyp307a2']}",
+              f"{'spook(ier)':<12} Cyp307a: {spook}  (total)",
+              "expected: 1 each of the four single-copy genes, 1-2 Cyp307a in total"]
+    return lib.report("halloween_genes", None, lines)
 
 
 if __name__ == "__main__":

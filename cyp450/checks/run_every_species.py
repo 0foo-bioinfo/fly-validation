@@ -17,6 +17,9 @@ Output, in results/ next to checks/:
                              (blank for checks with no score: counts, the gene pair, INFO)
   cyp450_check_summary.tsv   one row per check: how many species PASS / FAIL / INFO / ERROR,
                              and the mean, median and lowest score over the species
+  cyp450_halloween_counts.tsv   one row per species: copies of each Halloween gene
+  cyp450_halloween_summary.tsv  one row per Halloween gene: how many species have 0, 1, 2
+                             and 3+ copies, and the mean copy number
 and per species:
   raw/<STEM>/summary.tsv     per species: check, status, score, first detail line
 Next to each species' data, only the finished validation output (no temp or partial files):
@@ -33,6 +36,7 @@ Usage:  python3 checks/run_every_species.py [--route cypome-via-hog] [--jobs 6] 
 """
 import argparse
 import csv
+import re
 import shutil
 import statistics
 import subprocess
@@ -70,6 +74,40 @@ def score_of(text):
         if line.startswith(("[PASS]", "[FAIL]", "[INFO]")):
             return float(line.split("score ")[1].rstrip("%")) if "  score " in line else None
     return None
+
+
+HALLOWEEN = [("phantom", "Cyp306a1"), ("disembodied", "Cyp302a1"), ("shadow", "Cyp315a1"),
+             ("shade", "Cyp314a1"), ("spook", "Cyp307a1"), ("spookier", "Cyp307a2"),
+             ("spook_total", "Cyp307a")]
+
+
+def halloween_counts(text):
+    """{column: copies} from halloween_genes output lines like "phantom      Cyp306a1: 1"."""
+    found = {cyp: int(n) for cyp, n in re.findall(r"^ {4}\S+\s+(Cyp\w+): (\d+)", text, re.M)}
+    return {col: found[cyp] for col, cyp in HALLOWEEN if cyp in found}
+
+
+def write_halloween(stems):
+    """The Halloween copy numbers per species, and their spread over the species."""
+    per = {}
+    for s in stems:
+        raw = RESULTS / "raw" / s / "halloween_genes.txt"
+        if raw.exists() and status_of(raw.read_text()) != "ERROR":
+            c = halloween_counts(raw.read_text())
+            if len(c) == len(HALLOWEEN):
+                per[s] = c
+    cols = [c for c, _ in HALLOWEEN]
+    with open(RESULTS / "cyp450_halloween_counts.tsv", "w") as f:
+        f.write("stem\t" + "\t".join(cols) + "\n")
+        for s in stems:
+            f.write(s + "\t" + "\t".join(str(per[s][c]) if s in per else "" for c in cols) + "\n")
+    with open(RESULTS / "cyp450_halloween_summary.tsv", "w") as f:
+        f.write("gene\tspecies\tcopies_0\tcopies_1\tcopies_2\tcopies_3plus\tmean_copies\n")
+        for c in cols:
+            v = [per[s][c] for s in per]
+            n = [sum(x == k for x in v) for k in (0, 1, 2)] + [sum(x >= 3 for x in v)]
+            f.write(f"{c}\t{len(v)}\t" + "\t".join(map(str, n)) +
+                    (f"\t{statistics.mean(v):.2f}" if v else "\t") + "\n")
 
 
 def publish(stem, path):
@@ -185,6 +223,7 @@ def main():
             stats = (f"{statistics.mean(sc):.1f}\t{statistics.median(sc):.1f}\t{min(sc):.1f}" if sc
                      else "\t\t")
             f.write(f"{n}\t{c['PASS']}\t{c['FAIL']}\t{c['INFO']}\t{c['ERROR']}\t{c['missing']}\t{stats}\n")
+    write_halloween(stems)
     errors = sum(c["ERROR"] for c in counts.values())
     print(f"done: {len(stems)} species, {errors} ERROR -> {RESULTS}/cyp450_all_species.tsv", flush=True)
     return 1 if errors else 0

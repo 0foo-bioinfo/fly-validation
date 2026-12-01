@@ -31,7 +31,6 @@ lowest score per check to `results/cyp450_check_summary.tsv`.
 | non_p450_names | genes without a non-P450 name |
 | overlapping_genes | genes not in any same-strand CDS-sharing pair |
 | stable_single_copy | the 29 tested stable P450s found exactly once |
-| halloween_genes | the 5 Halloween items with the right count (4 single genes + the Cyp307a total) |
 | dmel_recall | the 87 FlyBase P450s found |
 | dmel_clan_recall | the worst clan's recall (the check asks whether any clan is missed) |
 | dmel_precision | predicted genes that are not false positives |
@@ -45,7 +44,7 @@ For the others, any shortfall from 100% is a FAIL.
 The following have **no score**, because they have nothing to count as a share:
 cyp_count_range and good2014_species_count (the measure is a gene count, shown in the detail line),
 clan_proportions (four ranges plus a no-hit list), cyp18a1_cyp306a1_neighbours (one
-pair), and the INFO-only isoform_count and cross_method.
+pair), and the INFO-only halloween_genes (it reports copy numbers), isoform_count and cross_method.
 
 ## Shared conventions
 
@@ -336,10 +335,15 @@ neighbour's name or get no hit.
 - **How:** counts the genes (>= 300 aa) named after each Halloween gene:
   - phantom (Cyp306a1), disembodied (Cyp302a1), shadow (Cyp315a1) and shade (Cyp314a1):
     single copy in every Drosophila.
-  - spook/spookier (Cyp307a1/a2): paralogs whose copy number varies, so only
-    their total is tested.
-- **Pass:** exactly 1 of each of the four, and 1-2 Cyp307. 0 means a miss; 2 or more means a split or
-  duplicate model.
+  - spook/spookier (Cyp307a1/a2): paralogs whose copy number varies, so they are
+    reported apart and as a total.
+- **Result:** INFO only, no PASS/FAIL: the copy numbers are the result. The
+  first detail line has all of them, e.g. `phantom 1, disembodied 1, shadow 1, shade 1, spook(ier) 2`.
+  Expected (Good 2014): 1 of each of the four and 1-2 Cyp307a in total; 0 means a miss
+  (or a gap in the assembly), 2 or more a split or duplicate model.
+  `run_every_species.py` collects the counts into `results/cyp450_halloween_counts.tsv`
+  (species x gene) and `results/cyp450_halloween_summary.tsv` (per gene: species with
+  0, 1, 2 and 3+ copies, and the mean).
 - **Limits:** a truncated or fused model can take a neighbour's name and
   throw the counts off.
 

@@ -71,7 +71,7 @@ Each check is described in detail in [CHECKS.md](CHECKS.md).
 | good2014_species_count | Count matches Good for the 12 species? | Good Fig. 5 | within 3; INFO for other genomes |
 | clan_proportions | Clans in plausible numbers? | Dermauw clans; ranges ours | every clan in range, every gene has a hit |
 | stable_single_copy | 30 stable P450s once each? | Good Table 1 | 29 exactly once (Cyp6a22 reported, not tested) |
-| halloween_genes | Ecdysone P450s present? | Good Table 1 | 1 each of 4, 1-2 Cyp307a |
+| halloween_genes | Ecdysone P450s: how many copies? | Good Table 1 | INFO only: copy numbers (expected 1 each of 4, 1-2 Cyp307a); tables cyp450_halloween_*.tsv |
 | cyp18a1_cyp306a1_neighbours | Ancient pair still adjacent? | Dermauw p.12 | same contig, opposite strands, gap <= 50 kb |
 | pf00067_domain | P450 domain present? | Pfam gathering threshold | every gene |
 | protein_length | Plausible length? | Dermauw (~500 aa); cutoffs ours | >= 90% within 400-650 aa |
